@@ -19,6 +19,7 @@ import dev.cameronpak.muser1.DeviceCredentials
 import dev.cameronpak.muser1.DeviceIdentity
 import dev.cameronpak.muser1.gadget.GadgetSession
 import kotlinx.coroutines.*
+import dev.cameronpak.muser1.museTrust
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
@@ -664,7 +665,7 @@ class PairingServer(
     }
 
     private fun verify(value: DeviceCredentials): Boolean = try {
-        val response = OkHttpClient.Builder().followRedirects(false).callTimeout(java.time.Duration.ofSeconds(15)).build().newCall(
+        val response = OkHttpClient.Builder().followRedirects(false).callTimeout(java.time.Duration.ofSeconds(15)).museTrust().build().newCall(
             Request.Builder().url("${value.apiUrlV2}/fetch_vms").header("Authorization", "Bearer ${value.accessToken}")
                 .header("X-API-Version", "1.0.0").get().build()).execute()
         response.use { it.isSuccessful && (JSONObject(it.body?.string().orEmpty()).optJSONArray("vm_list")?.length() ?: 0) > 0 }

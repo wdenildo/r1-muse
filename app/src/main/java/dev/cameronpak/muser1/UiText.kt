@@ -35,7 +35,7 @@ internal object UiText {
         listOf("말하는 언어", "話す言語", "Spoken language"), listOf("번역할 언어", "翻訳先の言語", "Translate into"),
         listOf("닫기", "閉じる", "Close"), listOf("원문", "原文", "Original"), listOf("번역", "翻訳", "Translation"),
         listOf("나", "自分", "You"), listOf("인식 결과 없음", "文字起こしなし", "Transcript unavailable"),
-        listOf("측면 버튼을 길게 눌러 말하기", "サイドボタンを長押しして話す", "Hold the side button to talk"),
+        listOf("캐릭터나 볼륨 − 버튼을 길게 눌러 말하기", "キャラクターか音量−ボタンを長押しして話す", "Hold the character or Volume − to talk"),
         listOf("▶ 연속 통역", "▶ 連続通訳", "▶ Live"), listOf("■ 중지", "■ 停止", "■ Stop"),
         listOf("● 듣는 중 · 중지", "● 録音中 · 停止", "● Listening · Stop"),
         listOf("연속 통역 중지", "連続通訳を停止", "Stop interpretation"), listOf("연속 통역 시작", "連続通訳を開始", "Start interpretation"),

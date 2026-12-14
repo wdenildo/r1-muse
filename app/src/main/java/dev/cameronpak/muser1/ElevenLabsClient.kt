@@ -21,7 +21,7 @@ internal class ElevenLabsClient(
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS).readTimeout(90, TimeUnit.SECONDS)
         .callTimeout(100, TimeUnit.SECONDS).retryOnConnectionFailure(false)
-        .followRedirects(false).followSslRedirects(false).build()
+        .followRedirects(false).followSslRedirects(false).museTrust().build()
 ) {
     suspend fun transcribe(wav: ByteArray, language: String? = null): String {
         require(wav.size in 45..640044)

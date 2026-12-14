@@ -9,13 +9,22 @@ android {
         minSdk = 29
         targetSdk = 34
         versionCode = 43
-        versionName = "1.7"
+        versionName = "1.7-phone.1"
         buildConfigField("boolean", "DEMO", "false")
     }
     // The shared build is the one published under Releases. It stays debuggable because the SDK token
     // is imported with run-as. Its key lives outside the repository; see docs/development.md.
     val sharedStore = providers.gradleProperty("r1.keystore").orNull
     signingConfigs {
+        // Phone port: one development key for every build of this fork, so a new build installs over the last one
+        // and keeps the pairing. CI makes a fresh debug key on each run otherwise. It is a development key in a
+        // public repository: install builds of this fork only from its own releases.
+        getByName("debug") {
+            storeFile = file("phone-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (sharedStore != null) create("shared") {
             storeFile = file(sharedStore)
             storePassword = providers.gradleProperty("r1.keystorePassword").get()

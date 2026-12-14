@@ -32,7 +32,7 @@
     </queries>
     <application
         android:name=".MuseApp"
-        android:label="Muse r1"
+        android:label="Muse"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:theme="@style/Theme.Muse">

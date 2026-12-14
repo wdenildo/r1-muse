@@ -27,8 +27,7 @@ internal class BluetoothPage(private val context: Context, accent: Int, onBack: 
     private var opened: String? = null
     private var registered = false
     val view = SettingsPanel(context, accent, { rows() }, { stop(); onBack() }, "Bluetooth")
-    private val granted get() = listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
-        .all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    private val granted get() = PhoneCompat.missingBluetooth(context, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN).isEmpty()
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, intent: Intent) {
             if (intent.action == BluetoothDevice.ACTION_FOUND) {

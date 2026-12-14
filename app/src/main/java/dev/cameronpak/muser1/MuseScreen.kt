@@ -1226,7 +1226,7 @@ internal class MuseScreen(
             false
         }
     }
-    private val hint = text("Hold the side button to talk", 12f, muted).apply {
+    private val hint = text("Hold the character or Volume − to talk", 12f, muted).apply {
         gravity = Gravity.CENTER
         visibility = if (preferences.getBoolean("used_voice", false)) View.GONE else View.VISIBLE
     }
@@ -1317,7 +1317,7 @@ internal class MuseScreen(
     }
 
     fun refreshDisplayLanguage() {
-        hint.text = UiText.translate(context, "Hold the side button to talk")
+        hint.text = UiText.translate(context, "Hold the character or Volume − to talk")
         clearHistory.contentDescription = UiText.translate(context, "Clear display history")
         latest.contentDescription = UiText.translate(context, "Scroll to latest message")
     }
@@ -1680,7 +1680,7 @@ internal class MuseScreen(
             Phase.QUIET -> "Muse. Hold to talk, then release to send. Tap for device controls."
         })
         if (phase != Phase.QUIET) {
-            if (!conversation && message.text.isBlank()) message.text = android.text.SpannableString(UiText.translate(context, "Speak, then release the side button.")).apply { setSpan(android.text.style.AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_CENTER), 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE) }
+            if (!conversation && message.text.isBlank()) message.text = android.text.SpannableString(UiText.translate(context, "Speak, then let go to send.")).apply { setSpan(android.text.style.AlignmentSpan.Standard(android.text.Layout.Alignment.ALIGN_CENTER), 0, length, Spanned.SPAN_INCLUSIVE_INCLUSIVE) }
             showConversationArea()
         }
     }

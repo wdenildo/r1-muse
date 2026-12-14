@@ -3,6 +3,7 @@ package dev.cameronpak.muser1.transport
 
 import dev.cameronpak.muser1.DeviceCredentials
 import kotlinx.coroutines.*
+import dev.cameronpak.muser1.museTrust
 import okhttp3.*
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
@@ -82,7 +83,7 @@ class MuseConnection(
     fun tunnelLost() { if (!closed) { onDiagnostic("tunnel_lost"); fail() } }
     private val client = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
         .connectTimeout(15, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS)
-        .pingInterval(20, TimeUnit.SECONDS).build()
+        .pingInterval(20, TimeUnit.SECONDS).museTrust().build()
     @Volatile var authenticationRejected = false
         private set
     /** Local addition: the state the account reports for the Muse machine, e.g. SUSPENDED. */

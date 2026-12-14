@@ -1,0 +1,64 @@
+# Phone port: builds the g7-play branch for an Android 10 phone and publishes the APK as a pre-release,
+# so it can be installed with adb from any computer. Signed with the fork's development key (app/phone-debug.keystore).
+name: Phone build
+
+on:
+  push:
+    branches: [g7-play]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: phone-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APK and run unit tests
+        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug :app:testDebugUnitTest
+
+      - name: Lint
+        if: always()
+        continue-on-error: true
+        run: ./gradlew --no-daemon :app:lintDebug
+
+      - name: API-level issues for Android 10
+        if: always()
+        run: python3 scripts/lint-api-report.py app/build/reports/lint-results-debug.xml | tee api-report.txt
+
+      - name: Keep reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            api-report.txt
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: ignore
+
+      - name: Publish the APK as a pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="phone-build-${GITHUB_RUN_NUMBER}"
+          cp app/build/outputs/apk/debug/app-debug.apk muse-phone.apk
+          sha256sum muse-phone.apk > muse-phone.apk.sha256
+          gh release create "$tag" muse-phone.apk muse-phone.apk.sha256 \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "Phone build ${GITHUB_RUN_NUMBER}" \
+            --notes "Development build of branch g7-play at commit ${GITHUB_SHA}. Install with: adb install -r muse-phone.apk"

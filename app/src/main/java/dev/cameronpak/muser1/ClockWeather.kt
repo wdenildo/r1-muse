@@ -24,7 +24,7 @@ internal object ClockWeather {
     data class Reading(val place: String, val temperature: Int, val code: Int, val fetched: Long, val humidity: Int? = null, val uv: Double? = null, val isDay: Boolean = true, val uvMax: Double? = null, val forecastAt: Long = -1L)
     private var cached: Reading? = null
     private var cachedLanguage: DisplayLanguage? = null
-    private val client = OkHttpClient.Builder().callTimeout(12, TimeUnit.SECONDS).build()
+    private val client = OkHttpClient.Builder().callTimeout(12, TimeUnit.SECONDS).museTrust().build()
     fun locale(context: Context): Locale = when(UiText.language(context)) {
         DisplayLanguage.KO -> Locale.KOREAN; DisplayLanguage.JA -> Locale.JAPANESE; DisplayLanguage.EN -> Locale.ENGLISH; DisplayLanguage.IT -> Locale.ITALIAN
     }

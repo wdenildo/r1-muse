@@ -212,7 +212,8 @@ class MainActivity : MuseActivity() {
     }
     /** Side-button tap in simple mode: screen off. The connection is kept; any press wakes it. */
     private val bluetoothPage by lazy { BluetoothPage(this, AvatarSync.accentBright(this), { screen.hideOverlay() },
-        { requestPermissions(arrayOf(android.Manifest.permission.BLUETOOTH_CONNECT, android.Manifest.permission.BLUETOOTH_SCAN), 77) },
+        { PhoneCompat.missingBluetooth(this, android.Manifest.permission.BLUETOOTH_CONNECT, android.Manifest.permission.BLUETOOTH_SCAN)
+            .takeIf { it.isNotEmpty() }?.let { requestPermissions(it.toTypedArray(), 77) } },
         { leftForCamera = true; startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) },
         { text -> android.widget.Toast.makeText(this, tr(text), android.widget.Toast.LENGTH_SHORT).show() }) }
     /** The r1 has no home screen of apps: list what is installed and open one. Hold the side button to come back. */
@@ -1596,7 +1597,7 @@ class MainActivity : MuseActivity() {
             try {
                 when (open.responseCode) {
                     200 -> {
-                        val bytes = open.inputStream.use { it.readNBytes(6 * 1024 * 1024) }
+                        val bytes = open.inputStream.use { PhoneCompat.readUpTo(it, 6 * 1024 * 1024) }
                         if (bytes.size <= 200) return@runCatching null
                         val size = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
                         android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, size)
@@ -1913,8 +1914,7 @@ class MainActivity : MuseActivity() {
             screen.showNotice("In Muse on your phone, add a gadget.\n\nChoose ${store.identity.gadgetName}, then confirm here."); return }
         if (store.credentials() != null && !repairPairingRequested) { connect(); return }
         pairingRequested = true
-        val needed = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
-            .filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        val needed = PhoneCompat.missingBluetooth(this, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
         if (needed.isNotEmpty()) { requestPermissions(needed.toTypedArray(), 2); return }
         if (!getSystemService(android.bluetooth.BluetoothManager::class.java).adapter.isEnabled) {
             updateStatus("TURN ON BLUETOOTH"); startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); return
@@ -1989,8 +1989,7 @@ class MainActivity : MuseActivity() {
         val ui = getSharedPreferences("gadget_ui", MODE_PRIVATE)
         if (phoneLinkOn) { ui.edit().putBoolean("phone_link", false).apply(); stopPhoneLink(); screen.refreshSettings(); return }
         if (store.sdkToken() == null) { screen.showNotice("Install your SDK token securely over USB first."); return }
-        val needed = arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
-            .filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        val needed = PhoneCompat.missingBluetooth(this, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
         if (needed.isNotEmpty()) { requestPermissions(needed.toTypedArray(), 3); return }
         if (!getSystemService(android.bluetooth.BluetoothManager::class.java).adapter.isEnabled) {
             screen.flashPill("Turn Bluetooth on first", 4000); startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); return
@@ -2010,8 +2009,7 @@ class MainActivity : MuseActivity() {
     private fun resumePhoneLink() {
         // Not while another setup holds the Bluetooth server: one at a time.
         if (!phoneLinkOn || phoneLink != null || pairing != null || store.sdkToken() == null) return
-        if (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED ||
-            checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE) != PackageManager.PERMISSION_GRANTED) return
+        if (PhoneCompat.missingBluetooth(this, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE).isNotEmpty()) return
         if (!getSystemService(android.bluetooth.BluetoothManager::class.java).adapter.isEnabled) return
         startGadgetLink()
     }
@@ -2515,7 +2513,7 @@ class MainActivity : MuseActivity() {
         if (continuous) { stopContinuous(); return false }
         when {
             !hasWindowFocus() || languageDialog?.isShowing == true || controls?.isShowing == true || clearDialog?.isShowing == true ->
-                sideButtonNotice("Close the dialog, then hold the side button to talk.")
+                sideButtonNotice("Close the dialog, then hold to talk.")
             !historyLoaded -> sideButtonNotice("Display history is still loading. Try holding again in a moment.")
             recording -> sideButtonNotice("A recording is already in progress.")
             sending -> sideButtonNotice("Muse is still preparing your reply. Try holding again after it arrives.")
@@ -2775,8 +2773,39 @@ class MainActivity : MuseActivity() {
         return super.dispatchGenericMotionEvent(event)
     }
 
+    // Phone port: a phone has no side button. Hold Volume Down to talk and let go to send, like holding the character;
+    // a short press still turns the volume down. Volume Up stays Android's. During a call both keys stay Android's.
+    private var volumeKeyHeld = false
+    private var volumeKeyTalking = false
+    private val volumeKeyHold = Runnable { volumeKeyHeld = true; volumeKeyTalking = beginSideButtonRecording() }
+    private fun volumeKeyTalk(event: KeyEvent): Boolean {
+        if (event.keyCode != KeyEvent.KEYCODE_VOLUME_DOWN || inCall) return false
+        val view = window.decorView
+        when (event.action) {
+            KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) {
+                volumeKeyHeld = false; volumeKeyTalking = false
+                view.removeCallbacks(volumeKeyHold); view.postDelayed(volumeKeyHold, VOLUME_HOLD_MS)
+            }
+            KeyEvent.ACTION_UP -> {
+                view.removeCallbacks(volumeKeyHold)
+                when {
+                    volumeKeyTalking -> { volumeKeyTalking = false; finishSideButtonRecording(!event.isCanceled) }
+                    !volumeKeyHeld -> adjustMediaVolume(-1)
+                }
+                volumeKeyHeld = false
+            }
+        }
+        return true
+    }
+    private fun cancelVolumeKeyTalk() {
+        window.decorView.removeCallbacks(volumeKeyHold)
+        volumeKeyHeld = false
+        if (volumeKeyTalking) { volumeKeyTalking = false; finishSideButtonRecording(false) }
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         lastInteraction=android.os.SystemClock.elapsedRealtime()
+        if (volumeKeyTalk(event)) return true
         if (conversationWheel(event)) return true
         // The accessibility service owns this gesture globally. Never record via a second path.
         if (event.keyCode == KeyEvent.KEYCODE_PAIRING) {
@@ -2815,6 +2844,7 @@ class MainActivity : MuseActivity() {
         clockPanel?.pause()
         displayLanguagePopup?.dismiss()
         stopContinuous(false)
+        cancelVolumeKeyTalk()
         SideButtonService.instance?.activityPaused(this)
         screen.hideVolume()
         if (foreground === this) foreground = null
@@ -2861,6 +2891,8 @@ class MainActivity : MuseActivity() {
     }
 
     companion object {
+        /** Same as holding the character: a tap is not a turn. */
+        private const val VOLUME_HOLD_MS = 300L
         internal var foreground: MainActivity? = null
             private set
     }
