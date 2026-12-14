@@ -1,12 +1,12 @@
 package dev.cameronpak.muser1
 
 internal enum class InputLanguage(val label: String, val code: String?) {
-    AUTO("자동", null), KOREAN("한국어", "ko"), JAPANESE("日本語", "ja"), ENGLISH("English", "en"), ITALIAN("Italiano", "it");
+    AUTO("자동", null), KOREAN("한국어", "ko"), JAPANESE("日本語", "ja"), ENGLISH("English", "en"), ITALIAN("Italiano", "it"), PORTUGUESE("Português", "pt");
     companion object {
         /** The languages a person can choose to hear or read, without Auto. */
         val spoken = entries.filter { it != AUTO }
         fun of(display: DisplayLanguage) = when (display) {
-            DisplayLanguage.KO -> KOREAN; DisplayLanguage.JA -> JAPANESE; DisplayLanguage.EN -> ENGLISH; DisplayLanguage.IT -> ITALIAN
+            DisplayLanguage.KO -> KOREAN; DisplayLanguage.JA -> JAPANESE; DisplayLanguage.EN -> ENGLISH; DisplayLanguage.IT -> ITALIAN; DisplayLanguage.PT -> PORTUGUESE
         }
     }
 }

@@ -58,7 +58,7 @@ internal object ItalianText {
         "Search" to "Cerca", "Record" to "Registra", "Language" to "Lingua", "Device" to "Dispositivo", "System" to "Sistema",
         // Chat and translation
         "Chat" to "Chat", "Translate" to "Traduci", "Auto" to "Automatica", "Korean" to "Coreano", "Japanese" to "Giapponese",
-        "English" to "Inglese", "Italian" to "Italiano", "Display language" to "Lingua dell'app", "Input language" to "Lingua in ingresso",
+        "English" to "Inglese", "Italian" to "Italiano", "Portuguese" to "Portoghese", "Display language" to "Lingua dell'app", "Input language" to "Lingua in ingresso",
         "Target language" to "Lingua di arrivo", "Spoken language" to "Lingua parlata", "Translate into" to "Traduci in",
         "Original" to "Originale", "Translation" to "Traduzione", "Transcript unavailable" to "Trascrizione non disponibile",
         "Hold the character or Volume − to talk" to "Tieni premuto il personaggio o Volume − per parlare",

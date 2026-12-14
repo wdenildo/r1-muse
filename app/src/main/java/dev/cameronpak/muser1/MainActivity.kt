@@ -57,7 +57,7 @@ class MainActivity : MuseActivity() {
     private val replyStreams = mutableMapOf<String, ReplySpeechStream>()
     private val waitingVoiceEnabled get() = getSharedPreferences("reply_options", MODE_PRIVATE).getBoolean("waiting_voice", true)
     private fun displaySpeechLanguage() = when (UiText.language(this)) {
-        DisplayLanguage.KO -> "ko"; DisplayLanguage.JA -> "ja"; DisplayLanguage.EN -> "en"; DisplayLanguage.IT -> "it"
+        DisplayLanguage.KO -> "ko"; DisplayLanguage.JA -> "ja"; DisplayLanguage.EN -> "en"; DisplayLanguage.IT -> "it"; DisplayLanguage.PT -> "pt"
     }
     private fun replyLanguage() = if (activeLanguageMode.interpreting) activeLanguageMode.target.code!!
         else if (funModes.mode == "practice") funModes.language.code!! else displaySpeechLanguage() // local change: was always Korean

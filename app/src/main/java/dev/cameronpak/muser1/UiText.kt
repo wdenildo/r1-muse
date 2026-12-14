@@ -3,15 +3,15 @@ package dev.cameronpak.muser1
 import android.content.Context
 
 internal enum class DisplayLanguage(val flag: String, val label: String) {
-    KO("🇰🇷", "한국어"), JA("🇯🇵", "日本語"), EN("🇺🇸", "English"), IT("🇮🇹", "Italiano")
+    KO("🇰🇷", "한국어"), JA("🇯🇵", "日本語"), EN("🇺🇸", "English"), IT("🇮🇹", "Italiano"), PT("🇧🇷", "Português")
 }
 
 internal object UiText {
-    /** The owner's choice; until there is one, Italian on a device set to Italian and English on any other. */
+    /** The owner's choice; until there is one, Italian or Portuguese on a device set to that language, else English. */
     fun language(context: Context): DisplayLanguage {
         val chosen = context.getSharedPreferences("display_language", Context.MODE_PRIVATE).getString("language", null)
         return DisplayLanguage.entries.firstOrNull { it.name == chosen }
-            ?: if (java.util.Locale.getDefault().language == "it") DisplayLanguage.IT else DisplayLanguage.EN
+            ?: when (java.util.Locale.getDefault().language) { "it" -> DisplayLanguage.IT; "pt" -> DisplayLanguage.PT; else -> DisplayLanguage.EN }
     }
     fun set(context: Context, language: DisplayLanguage) {
         context.getSharedPreferences("display_language", Context.MODE_PRIVATE).edit().putString("language", language.name).apply()
@@ -19,17 +19,19 @@ internal object UiText {
     fun text(context: Context, ko: String, ja: String, en: String) = when (language(context)) {
         DisplayLanguage.KO -> ko; DisplayLanguage.JA -> ja; DisplayLanguage.EN -> en
         DisplayLanguage.IT -> ItalianText.of(en)
+        DisplayLanguage.PT -> PortugueseText.of(en)
     }
     fun translate(context: Context, value: String): String = translate(language(context), value)
     fun translate(language: DisplayLanguage, value: String): String {
         val row = rows.firstOrNull { value in it }
         if (language == DisplayLanguage.IT) return ItalianText.of(row?.get(DisplayLanguage.EN.ordinal) ?: value)
+        if (language == DisplayLanguage.PT) return PortugueseText.of(row?.get(DisplayLanguage.EN.ordinal) ?: value)
         return row?.get(language.ordinal) ?: value
     }
     internal val rows = listOf(
         listOf("대화", "会話", "Chat"), listOf("통역", "通訳", "Translate"),
         listOf("자동", "自動", "Auto"), listOf("한국어", "韓国語", "Korean"),
-        listOf("일본어", "日本語", "Japanese"), listOf("영어", "英語", "English"), listOf("이탈리아어", "イタリア語", "Italian"),
+        listOf("일본어", "日本語", "Japanese"), listOf("영어", "英語", "English"), listOf("이탈리아어", "イタリア語", "Italian"), listOf("포르투갈어", "ポルトガル語", "Portuguese"),
         listOf("표시 언어", "表示言語", "Display language"),
         listOf("입력 언어", "入力言語", "Input language"), listOf("번역 언어", "翻訳言語", "Target language"),
         listOf("말하는 언어", "話す言語", "Spoken language"), listOf("번역할 언어", "翻訳先の言語", "Translate into"),

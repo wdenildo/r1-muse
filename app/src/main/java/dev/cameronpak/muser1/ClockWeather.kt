@@ -26,7 +26,7 @@ internal object ClockWeather {
     private var cachedLanguage: DisplayLanguage? = null
     private val client = OkHttpClient.Builder().callTimeout(12, TimeUnit.SECONDS).museTrust().build()
     fun locale(context: Context): Locale = when(UiText.language(context)) {
-        DisplayLanguage.KO -> Locale.KOREAN; DisplayLanguage.JA -> Locale.JAPANESE; DisplayLanguage.EN -> Locale.ENGLISH; DisplayLanguage.IT -> Locale.ITALIAN
+        DisplayLanguage.KO -> Locale.KOREAN; DisplayLanguage.JA -> Locale.JAPANESE; DisplayLanguage.EN -> Locale.ENGLISH; DisplayLanguage.IT -> Locale.ITALIAN; DisplayLanguage.PT -> Locale("pt", "BR")
     }
     fun permitted(context: Context) = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
     fun request(host: Activity) = host.requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION), 741)
@@ -113,13 +113,14 @@ internal object ClockWeather {
     internal fun metrics(language:DisplayLanguage,reading:Reading):String {
         fun uv(value:Double?)=value?.let { String.format(Locale.US,"%.1f",it) }?:"—"
         val humidity=reading.humidity?.let { "$it%" }?:"—"
-        val night=if(reading.isDay || reading.uv==null)"" else when(language){DisplayLanguage.KO->" (야간)";DisplayLanguage.JA->" (夜間)";DisplayLanguage.EN->" (night)";DisplayLanguage.IT->" (notte)"}
+        val night=if(reading.isDay || reading.uv==null)"" else when(language){DisplayLanguage.KO->" (야간)";DisplayLanguage.JA->" (夜間)";DisplayLanguage.EN->" (night)";DisplayLanguage.IT->" (notte)";DisplayLanguage.PT->" (noite)"}
         val current=uv(reading.uv);val peak=uv(reading.uvMax)
         return when(language){
             DisplayLanguage.KO->"습도 $humidity · 현재 UV $current$night\n오늘 최고 UV $peak"
             DisplayLanguage.JA->"湿度 $humidity · 現在UV $current$night\n今日の最大UV $peak"
             DisplayLanguage.EN->"Humidity $humidity · UV now $current$night\nToday's peak UV $peak"
             DisplayLanguage.IT->"Umidità $humidity · UV ora $current$night\nUV massimo di oggi $peak"
+            DisplayLanguage.PT->"Umidade $humidity · UV agora $current$night\nUV máximo hoje $peak"
         }
     }
     internal fun icon(code: Int, isDay: Boolean): String = when(code) {
@@ -147,6 +148,7 @@ internal object ClockWeather {
         }
         // "Clear" alone is also the button that clears something.
         if (language == DisplayLanguage.IT) return ItalianText.of(if (code == 0) "Clear sky" else row[DisplayLanguage.EN.ordinal])
+        if (language == DisplayLanguage.PT) return PortugueseText.of(if (code == 0) "Clear sky" else row[DisplayLanguage.EN.ordinal])
         return row[language.ordinal]
     }
 }

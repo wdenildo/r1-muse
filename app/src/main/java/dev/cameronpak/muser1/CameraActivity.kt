@@ -129,9 +129,17 @@ class CameraActivity : MuseActivity(), SurfaceHolder.Callback {
 
     override fun onWindowFocusChanged(focused: Boolean) {
         super.onWindowFocusChanged(focused)
-        if (focused) window.insetsController?.apply {
+        if (!focused) return
+        if (android.os.Build.VERSION.SDK_INT >= 30) window.insetsController?.apply {
             systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(WindowInsets.Type.systemBars())
+        } else {
+            // Phone port: Android 10 has no WindowInsetsController; the older flags give the same immersive view.
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = (android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                or android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                or android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                or android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
         }
     }
     override fun onResume() { super.onResume(); resumed = true; foreground = this; openCamera() }
