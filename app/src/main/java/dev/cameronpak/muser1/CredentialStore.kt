@@ -57,6 +57,12 @@ class CredentialStore(private val context: Context) {
         } catch (error: Exception) { state.failWrite(output); throw error }
     }
 
+    /** Phone port: a token pasted on the phone itself goes straight into the encrypted store, with no handover file. */
+    @Synchronized fun saveSdkToken(token: String) {
+        require(PhoneCompat.looksLikeSdkToken(token))
+        write(read().put("sdk_token", token))
+    }
+
     /** USB provisioning input is never baked into the APK. Delete it immediately after import. */
     @Synchronized fun importPendingToken() {
         val pending = File(context.filesDir, "pending-sdk-token")

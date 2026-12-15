@@ -23,6 +23,13 @@ class PhoneCompatTest {
         assertArrayEquals(data, PhoneCompat.readUpTo(data.inputStream(), 6 * 1024 * 1024))
         assertEquals(0, PhoneCompat.readUpTo(ByteArray(0).inputStream(), 10).size)
     }
+    @Test fun aPastedTokenIsOneWordAndNotALink() {
+        assertTrue(PhoneCompat.looksLikeSdkToken("mgst_" + "a1B2c3D4e5F6g7H8"))
+        assertFalse(PhoneCompat.looksLikeSdkToken("mgst_short"))
+        assertFalse(PhoneCompat.looksLikeSdkToken("mgst_a1B2c3D4 e5F6g7H8"))
+        assertFalse(PhoneCompat.looksLikeSdkToken("https://gadgets.muse.ai/settings/sdk-tokens"))
+        assertFalse(PhoneCompat.looksLikeSdkToken(""))
+    }
     @Test fun ordinaryKeysAreTrusted() {
         assertFalse(SystemTrust.isDistrusted(ByteArray(32) { 1 }, ByteArray(32) { 2 }))
     }

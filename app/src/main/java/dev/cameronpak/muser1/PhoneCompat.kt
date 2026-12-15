@@ -31,6 +31,13 @@ internal object PhoneCompat {
             }
         }.distinct()
 
+    /**
+     * A pasted SDK token, before it is stored: one word, a sensible length, not a link. Tokens start with mgst_,
+     * but the check does not insist on it, so a change of prefix on Muse's side does not lock the owner out.
+     */
+    fun looksLikeSdkToken(value: String): Boolean =
+        value.length in 16..16384 && value.none { it.isWhitespace() } && !value.startsWith("http", ignoreCase = true)
+
     /** At most [limit] bytes. InputStream.readNBytes(int) only exists from Android 13 (API 33). */
     fun readUpTo(input: InputStream, limit: Int): ByteArray {
         val out = java.io.ByteArrayOutputStream(minOf(limit, 64 * 1024))

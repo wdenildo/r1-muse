@@ -681,7 +681,8 @@ class MainActivity : MuseActivity() {
                     SettingsRow("Device", "Music controls", { if (screen.music.allowed) "On" else "Off" }) {
                         // Android only lets an app see what is playing once the owner switches this on.
                         leftForCamera = true; startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")) },
-                    SettingsRow("Device", "Side button") { leftForCamera = true; startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                    // Phone port: no side button here; this row lets the owner paste or replace the SDK token instead.
+                    SettingsRow("Device", "Muse SDK token", { if (store.sdkToken() != null) "Saved" else "Not set" }) { showTokenEntry() },
                     SettingsRow("Device", "Buzz on hold", { if (ui.getBoolean("buzz_on_hold", false)) "On" else "Off" }) {
                         ui.edit().putBoolean("buzz_on_hold", !ui.getBoolean("buzz_on_hold", false)).apply() },
                     SettingsRow("Agent", "Muse's own voice", { if (museVoice) "On" else "Off" }) {
@@ -1843,6 +1844,7 @@ class MainActivity : MuseActivity() {
                 if (hasConversation) renderConversation()
                 else screen.showNotice(if (store.sdkToken() == null) "SDK token needed.\nThen pair with Muse on your phone."
                     else "Hold the empty background, choose Pair with Muse, then add a gadget on your phone.")
+                if (store.sdkToken() == null) showTokenEntry()   // phone port: ask for it right away
                 if (pairWhenSeen || pairingRequested && getSystemService(android.bluetooth.BluetoothManager::class.java).adapter.isEnabled) startPairing()
             } else if (freshToken && pairingRefused) { freshTokenWaiting = false; disconnect(); repairPairingRequested = true; startPairing() }
             else if(pairingRequested && repairPairingRequested) startPairing()
@@ -1907,8 +1909,58 @@ class MainActivity : MuseActivity() {
         }
     }
 
+    // Phone port: a phone has a browser and a keyboard, so the owner pastes the SDK token here instead of handing it
+    // over by USB with a script. The field hides the text, and the clipboard is cleared once the token is saved.
+    // Then the same thing happens as after a USB import: pairing opens by itself.
+    private var tokenDialog: AlertDialog? = null
+    private fun showTokenEntry() {
+        if (tokenDialog?.isShowing == true || isFinishing) return
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val field = android.widget.EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD or
+                android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            isSingleLine = true; hint = "mgst_…"
+        }
+        val help = TextView(this).apply {
+            text = tr("Create a token at gadgets.muse.ai/settings/sdk-tokens, copy it and paste it here. It is kept encrypted on this phone.")
+            setPadding(0, 0, 0, pad / 2)
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0)
+            addView(help); addView(field)
+        }
+        val dialog = AlertDialog.Builder(this).setTitle(tr("Muse SDK token")).setView(content)
+            .setPositiveButton(tr("Save"), null).setNeutralButton(tr("Paste"), null).setNegativeButton(tr("Cancel"), null).create()
+        val clipboard = getSystemService(android.content.ClipboardManager::class.java)
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                val copied = clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()?.trim().orEmpty()
+                if (copied.isEmpty()) field.error = tr("Copy the token first.") else { field.setText(copied); field.setSelection(copied.length) }
+            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val token = field.text.toString().trim()
+                if (!PhoneCompat.looksLikeSdkToken(token)) { field.error = tr("This does not look like an SDK token."); return@setOnClickListener }
+                try { store.saveSdkToken(token) } catch (_: Exception) { field.error = tr("Couldn't save the token. Try again."); return@setOnClickListener }
+                runCatching { clipboard?.clearPrimaryClip() }
+                field.setText("")
+                dialog.dismiss()
+                tokenEntered()
+            }
+        }
+        dialog.setOnDismissListener { if (tokenDialog === dialog) tokenDialog = null }
+        tokenDialog = dialog
+        dialog.show()
+    }
+    /** What onResume does when a token arrives over USB. */
+    private fun tokenEntered() {
+        screen.flashPill("Token saved. Opening pairing…", 3000)
+        if (store.credentials() == null) { pairWhenSeen = true; startPairing() }
+        else if (pairingRefused) { freshTokenWaiting = false; disconnect(); repairPairingRequested = true; startPairing() }
+        else freshTokenWaiting = true
+    }
+
     private fun startPairing() {
-        if (store.sdkToken() == null) { screen.showNotice("Install your SDK token securely over USB first."); return }
+        if (store.sdkToken() == null) { showTokenEntry(); return }
         // With the phone link on, the r1 is always open to a setup from the owner's phone: one Bluetooth server, not two.
         if (phoneLink != null) { repairPairingRequested = false
             screen.showNotice("In Muse on your phone, add a gadget.\n\nChoose ${store.identity.gadgetName}, then confirm here."); return }
@@ -1988,7 +2040,7 @@ class MainActivity : MuseActivity() {
     private fun togglePhoneLink() {
         val ui = getSharedPreferences("gadget_ui", MODE_PRIVATE)
         if (phoneLinkOn) { ui.edit().putBoolean("phone_link", false).apply(); stopPhoneLink(); screen.refreshSettings(); return }
-        if (store.sdkToken() == null) { screen.showNotice("Install your SDK token securely over USB first."); return }
+        if (store.sdkToken() == null) { showTokenEntry(); return }
         val needed = PhoneCompat.missingBluetooth(this, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
         if (needed.isNotEmpty()) { requestPermissions(needed.toTypedArray(), 3); return }
         if (!getSystemService(android.bluetooth.BluetoothManager::class.java).adapter.isEnabled) {
@@ -2028,7 +2080,7 @@ class MainActivity : MuseActivity() {
     }
 
     private fun startGadgetLink(fresh: Boolean = false) {
-        if (store.sdkToken() == null) { screen.showNotice("Install your SDK token securely over USB first."); return }
+        if (store.sdkToken() == null) { showTokenEntry(); return }
         pairingWindow?.cancel(); pairing?.close(); pairing = null; stopPhoneLink()
         var prompt: android.app.AlertDialog? = null
         // fresh: a diagnostic. The r1 poses as a gadget Muse has never seen and stores nothing the phone sends, so the

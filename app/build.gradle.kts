@@ -9,7 +9,7 @@ android {
         minSdk = 29
         targetSdk = 34
         versionCode = 43
-        versionName = "1.7-phone.2"
+        versionName = "1.7-phone.3"
         buildConfigField("boolean", "DEMO", "false")
     }
     // The shared build is the one published under Releases. It stays debuggable because the SDK token

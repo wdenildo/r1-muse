@@ -137,6 +137,16 @@ internal object PortugueseText {
         "Bluetooth permissions are required" to "É preciso permitir o Bluetooth", "Bluetooth setup failed" to "Falha ao configurar o Bluetooth",
         "Bluetooth service failed" to "Falha no serviço Bluetooth", "Opening pairing" to "Abrindo o pareamento",
         "Bluetooth LE peripheral mode is unavailable" to "O modo periférico do Bluetooth LE não está disponível",
+        // Phone port: the SDK token pasted on the phone
+        "Muse SDK token" to "Token do SDK da Muse",
+        "Create a token at gadgets.muse.ai/settings/sdk-tokens, copy it and paste it here. It is kept encrypted on this phone." to "Crie um token em gadgets.muse.ai/settings/sdk-tokens, copie e cole aqui. Ele fica guardado com criptografia neste celular.",
+        "Paste" to "Colar",
+        "Copy the token first." to "Copie o token primeiro.",
+        "This does not look like an SDK token." to "Isso não parece um token do SDK.",
+        "Couldn't save the token. Try again." to "Não foi possível salvar o token. Tente de novo.",
+        "Token saved. Opening pairing…" to "Token salvo. Abrindo o pareamento…",
+        "Saved" to "Salvo",
+        "Not set" to "Não definido",
         // Settings list
         "Settings" to "Configurações", "Appearance" to "Aparência", "Agent" to "Agente", "Security" to "Segurança", "More" to "Mais",
         "Sound" to "Som", "Wi-Fi and system" to "Wi-Fi e sistema", "Theme" to "Tema", "Muse's colour" to "Cor da Muse",
